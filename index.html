@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Jogo da Velha com IA Inteligente</title>
+  <style> /* Estilo CSS - Página */
+    body {
+      font-family: Arial, sans-serif;/*Define a fonte texto principal - Arial - Definição de fonte sans-serif caso Arial não esteja disponível*/
+      text-align: center; /* Alinhamento dos elementos em body*/
+      margin-top: 50px; /* Margem superior em 50px - Conteúdo + Borda do Navegador*/
+    }
+    h1 {
+      margin-bottom: 20px; /*Margem inferior - abaixo do título H1 */
+    }
+    #tabuleiro {
+      display: grid; /* Container Grid Layout */
+      grid-template-columns: repeat(3, 100px);/* Define 3 colunas na grid, cada uma com 100px de altura */
+      grid-template-rows: repeat(3, 100px); /* Define 3 linhas na grid, cada uma com 100px de altura */
+      gap: 5px; /* Define um espaçametno de 5px entre as células da grid */
+      justify-content: center; /* Centralizar horizontalmente na grid */
+      margin-bottom: 20px; /* Define uma margem inferior de 20px abaixo do tabuleiro */
+    }
+    .celula {
+      background-color: #cc99ff; /* Define o fundo da célula com um cinza claro */
+      border: 2px solid #444; /* Define uma borda de 2px */
+      font-size: 2em; /* Define o tamanho da fonte do texto dentro da célula - 2 vezes o tamanho padrão */
+      display: flex; /*Define o elementoo como um container flexível*/
+      align-items: center; /* Centraliza verticalmente */
+      justify-content: center; /*centraliza verticalmente o conteúdo dentro do container flexível */
+      cursor: pointer; /* Altera o cursor do mouse para um ponteiro ao passar sobre a célula, indicando que este elemento é clicável */
+    }
+    .celula:hover {
+      background-color: #ddd; /* Modifica a cor de fundo da célula para um tom de cinza mais escuro ao passar o mouse */
+    }
+    #mensagem {
+      font-size: 1.2em; /* Define o tamanho da margem como 1.2 vezes o tamanho padrão */
+      margin-bottom: 15px; /* Define uma margem inferior de 15px abaixo da mensagem */
+    }
+    button {
+      padding: 10px 20px; /* Define um preenchimento interno de 10px na vertical e 20px na horizontal para o botão */
+      font-size: 1em;  /* Define o tamanho da forte do texto do botão como padrão */
+      cursor: pointer; /* Altera o cursor do mouse para um ponteiro ao passra sobre o botão, indicando que é clicável. */
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Jogo da Velha vs IA Inteligente</h1> <!--Título nível h1--> 
+  <div id="mensagem">Sua vez (X)</div> <!-- Id = Identificador de mensagens e div - guardar os valores nas variáveis - JavaScript-->
+  <div id="tabuleiro"></div> <!-- Identificador - Tabuleiro que quarda os valores nas variáveis - JavaScript-->
+  <button onclick="reiniciarJogo()">Reiniciar</button> <!-- Cria o botão Reiniciar-->
+  
+  <script>
+    // Seleciona o elemento HTML com os ID's "Tabuleiro" e "Mensagem", guardar as informações no JavaScript
+    const tabuleiro = document.getElementById("tabuleiro");
+    const mensagem = document.getElementById("mensagem");
+    let jogadorAtual = "X"; // Controle do jogador atual inicia em X
+    let jogoAtivo = true; // Variável Boolean identifica se o jogo está ativo. 
+    const celulas = []; //Array que armazena os dados do tabuleiro. 
+
+    const combinacoes = [ //Array define as combinações vencedoras do jogo (índices de células)
+      [0,1,2], [3,4,5], [6,7,8], //linhas
+      [0,3,6], [1,4,7], [2,5,8],//Coluna
+      [0,4,8], [2,4,6] // Diagonais
+    ];
+// Criar as célunas do Tabuleiro diretamente no código HTML.
+    function criarTabuleiro() {
+      for (let i = 0; i < 9; i++) {  //Loop que verifica as 9 possibilidades do "tabuleiro"
+        const celula = document.createElement("div");// Criação do elemento div
+        celula.classList.add("celula"); // adiciona a classe CSS na "celula" com o elemento "id"
+        celula.dataset.index = i; // Adição de um atributo de dados "data-index" com o ínice da célula
+        celula.addEventListener("click", () => { //adiciona um evento ao elemento click
+          if (jogadorAtual === "X") fazerJogada(i); // Se jogador "X" - Faz a jogada na célula selecionada.
+        });
+        tabuleiro.appendChild(celula); // adiciona a célula como filha no elemento tabuleiro.
+        celulas.push(celula); // adiciona a referência na Array da celula.
+      }
+    }
+// Função para realizar uma jogada
+    function fazerJogada(index) { 
+      if (!jogoAtivo || celulas[index].textContent !== "") // Verifica se o jogo está ativo, se não (não realiza nenhuma ação)
+      return;
+      celulas[index].textContent = jogadorAtual;//Define o simbolo do jogador atual.
+
+      if (verificarVencedor()) { // Verifica se o jogador atual venceu
+        mensagem.textContent = `Bem ${jogadorAtual} venceu!`; // Mensagem para o vencedor
+        jogoAtivo = false;
+        return;
+      } else if (empate()) { // Define se houve empate
+        mensagem.textContent = "Empate!"; // Atualiza a mensagem para empate
+        jogoAtivo = false; // Verifica se o jogo está ativo. 
+        return;
+      }
+
+      jogadorAtual = jogadorAtual === "X" ? "O" : "X";
+      mensagem.textContent = jogadorAtual === "X" ? "Sua vez (X)" : "Vez da IA (O)";
+
+      if (jogadorAtual === "O") {
+        setTimeout(jogadaIA, 400);
+      }
+    }
+
+    function jogadaIA() {
+      if (!jogoAtivo) return;
+
+      // 1. Tentar vencer
+      let index = encontrarMelhorJogada("O");
+      // 2. Bloquear o jogador
+      if (index === null) index = encontrarMelhorJogada("X");
+      // 3. Jogada aleatória
+      if (index === null) {
+        const livres = celulas
+          .map((cel, i) => cel.textContent === "" ? i : null)
+          .filter(i => i !== null);
+        index = livres[Math.floor(Math.random() * livres.length)];
+      }
+
+      fazerJogada(index);
+    }
+
+    // Verifica se há duas da mesma peça + uma vazia
+    function encontrarMelhorJogada(simbolo) {
+      for (const [a, b, c] of combinacoes) {
+        const valores = [celulas[a].textContent, celulas[b].textContent, celulas[c].textContent];
+        const indices = [a, b, c];
+
+        const countSimbolo = valores.filter(v => v === simbolo).length;
+        const countVazio = valores.filter(v => v === "").length;
+
+        if (countSimbolo === 2 && countVazio === 1) {
+          const indexVazio = indices[valores.indexOf("")];
+          return indexVazio;
+        }
+      }
+      return null;
+    }
+
+    function verificarVencedor() {
+      return combinacoes.some(([a, b, c]) => {
+        return (
+          celulas[a].textContent &&
+          celulas[a].textContent === celulas[b].textContent &&
+          celulas[a].textContent === celulas[c].textContent
+        );
+      });
+    }
+
+    function empate() {
+      return celulas.every(celula => celula.textContent !== "");
+    }
+
+    function reiniciarJogo() {
+      celulas.forEach(celula => celula.textContent = "");
+      jogadorAtual = "X";
+      jogoAtivo = true;
+      mensagem.textContent = "Sua vez (X)";
+    }
+
+    criarTabuleiro();
+  </script>
+
+</body>
+</html>
